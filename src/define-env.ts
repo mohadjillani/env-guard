@@ -14,6 +14,21 @@ export interface DefineEnvOptions<S extends z.ZodObject> {
   /** Where to read values from. Defaults to `process.env`. */
   source?: EnvSource;
   /**
+   * Per-environment adjustments to the schema, keyed by environment name and applied with
+   * `schema.extend()`. Use them to relax or add variables for one environment — for example
+   * making `SENTRY_DSN` optional under `test`. The returned type follows the base schema.
+   */
+  environments?: Readonly<Record<string, z.ZodRawShape>>;
+  /** Which entry of `environments` applies. Defaults to `source.NODE_ENV`. */
+  environment?: string;
+  /**
+   * Report variables present in the source that the schema does not declare.
+   * - `true`: every unknown variable is an issue. Only sensible for a filtered source.
+   * - `{ prefix }`: only unknown variables starting with `prefix` (for example `APP_`) are
+   *   reported — catches typos like `APP_DATABSE_URL` without complaining about `PATH`.
+   */
+  strict?: boolean | { prefix: string };
+  /**
    * Which variables hold secrets. Their values are replaced with `[masked]` in reports and errors.
    * Either a list of exact names or a pattern tested against each name.
    * Defaults to a pattern matching SECRET, TOKEN, KEY, PASSWORD, PRIVATE and CREDENTIAL.
@@ -36,13 +51,15 @@ export function defineEnv<S extends z.ZodObject>(
 ): Readonly<z.output<S>> {
   const { schema, source = process.env, onError = 'exit' } = options;
   const isSecret = secretMatcher(options.secrets ?? DEFAULT_SECRET_PATTERN);
+  const effective = applyEnvironment(schema, options, source);
 
-  const result = schema.safeParse(source);
-  if (result.success) {
-    return Object.freeze(result.data);
+  const result = effective.safeParse(source);
+  const issues: EnvIssue[] = result.success ? [] : toIssues(result.error, source, isSecret);
+  issues.push(...unknownKeyIssues(effective, source, options.strict, isSecret));
+
+  if (issues.length === 0) {
+    return Object.freeze((result as z.ZodSafeParseSuccess<z.output<S>>).data);
   }
-
-  const issues = toIssues(result.error, source, isSecret);
 
   if (onError === 'throw') {
     throw new EnvValidationError(issues, renderReport(issues));
@@ -50,6 +67,16 @@ export function defineEnv<S extends z.ZodObject>(
 
   process.stderr.write(`${renderReport(issues, { color: supportsColor(process.stderr) })}\n`);
   process.exit(1);
+}
+
+function applyEnvironment<S extends z.ZodObject>(
+  schema: S,
+  options: DefineEnvOptions<S>,
+  source: EnvSource,
+): z.ZodObject {
+  const name = options.environment ?? source.NODE_ENV;
+  const overrides = name === undefined ? undefined : options.environments?.[name];
+  return overrides ? schema.extend(overrides) : schema;
 }
 
 function toIssues(
@@ -70,6 +97,26 @@ function toIssues(
 
     return { key, problem, received };
   });
+}
+
+function unknownKeyIssues(
+  schema: z.ZodObject,
+  source: EnvSource,
+  strict: DefineEnvOptions<z.ZodObject>['strict'],
+  isSecret: (key: string) => boolean,
+): EnvIssue[] {
+  if (!strict) return [];
+  const prefix = strict === true ? '' : strict.prefix;
+  const declared = new Set(Object.keys(schema.shape));
+
+  return Object.keys(source)
+    .filter((key) => key.startsWith(prefix) && !declared.has(key))
+    .sort()
+    .map((key) => ({
+      key,
+      problem: 'Not declared in the schema (typo?)',
+      received: isSecret(key) ? MASKED : source[key],
+    }));
 }
 
 function describeProblem(issue: z.core.$ZodIssue, received: string | undefined): string {
