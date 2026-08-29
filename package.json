@@ -1,6 +1,6 @@
 {
   "name": "@mohadjillani/env-guard",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Validate process.env against a zod schema at boot, report every problem at once, and generate .env.example from the same schema.",
   "keywords": [
     "env",
