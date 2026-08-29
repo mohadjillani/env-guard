@@ -79,7 +79,7 @@ describe('defineEnv', () => {
     expect(exit).toHaveBeenCalledWith(1);
     const output = String(stderr.mock.calls[0]?.[0]);
     expect(output).toContain('Invalid environment: 2 problems');
-    expect(output).toContain('DATABASE_URL: Missing (required)');
-    expect(output).toContain('PORT: Missing (required)');
+    expect(output).toMatch(/DATABASE_URL\s+Missing \(required\)/);
+    expect(output).toMatch(/PORT\s+Missing \(required\)/);
   });
 });
