@@ -1,0 +1,83 @@
+{
+  "name": "@mohadjillani/env-guard",
+  "version": "0.0.0",
+  "description": "Validate process.env against a zod schema at boot, report every problem at once, and generate .env.example from the same schema.",
+  "keywords": [
+    "env",
+    "environment",
+    "config",
+    "validation",
+    "zod",
+    "dotenv",
+    "typescript"
+  ],
+  "author": "Mohad Jillani <mohad.jillani@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mohadjillani/env-guard.git"
+  },
+  "homepage": "https://github.com/mohadjillani/env-guard#readme",
+  "bugs": "https://github.com/mohadjillani/env-guard/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": false,
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "env-guard-example": "./dist/bin.js"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run --coverage",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "size": "size-limit",
+    "example:check": "node scripts/check-example.mjs",
+    "release": "npm run build && changeset publish"
+  },
+  "peerDependencies": {
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.31.1",
+    "@eslint/js": "^9.39.5",
+    "@size-limit/preset-small-lib": "^13.0.3",
+    "@types/node": "^26.4.0",
+    "@vitest/coverage-v8": "^3.2.7",
+    "eslint": "^9.39.5",
+    "prettier": "^3.9.6",
+    "size-limit": "^13.0.3",
+    "tsup": "^8.5.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.68.0",
+    "vitest": "^3.2.7",
+    "zod": "^4.5.3"
+  }
+}
