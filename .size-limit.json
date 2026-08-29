@@ -1,0 +1,15 @@
+[
+  {
+    "name": "defineEnv only",
+    "path": "dist/index.js",
+    "import": "{ defineEnv }",
+    "limit": "1.5 KB",
+    "ignore": ["zod"]
+  },
+  {
+    "name": "everything",
+    "path": "dist/index.js",
+    "limit": "3 KB",
+    "ignore": ["zod"]
+  }
+]
