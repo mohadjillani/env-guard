@@ -1,12 +1,10 @@
 import type { z } from 'zod';
 import { EnvValidationError, type EnvIssue } from './errors.js';
 import { MASKED, renderReport, supportsColor } from './report.js';
+import { DEFAULT_SECRET_PATTERN, secretMatcher, type SecretSelector } from './secrets.js';
 
 /** Anything shaped like `process.env`. */
 export type EnvSource = Readonly<Record<string, string | undefined>>;
-
-/** Default matcher for variables whose values must never be printed. */
-export const DEFAULT_SECRET_PATTERN = /SECRET|TOKEN|KEY|PASSWORD|PASSWD|PRIVATE|CREDENTIAL/i;
 
 export interface DefineEnvOptions<S extends z.ZodObject> {
   /** A `z.object()` describing every variable the process needs. */
@@ -33,7 +31,7 @@ export interface DefineEnvOptions<S extends z.ZodObject> {
    * Either a list of exact names or a pattern tested against each name.
    * Defaults to a pattern matching SECRET, TOKEN, KEY, PASSWORD, PRIVATE and CREDENTIAL.
    */
-  secrets?: readonly string[] | RegExp;
+  secrets?: SecretSelector;
   /**
    * What to do when validation fails.
    * - `'exit'` (default): print the report to stderr and `process.exit(1)`.
@@ -124,15 +122,4 @@ function describeProblem(issue: z.core.$ZodIssue, received: string | undefined):
     return 'Missing (required)';
   }
   return issue.message;
-}
-
-function secretMatcher(secrets: readonly string[] | RegExp): (key: string) => boolean {
-  if (secrets instanceof RegExp) {
-    return (key) => {
-      secrets.lastIndex = 0;
-      return secrets.test(key);
-    };
-  }
-  const names = new Set(secrets);
-  return (key) => names.has(key);
 }

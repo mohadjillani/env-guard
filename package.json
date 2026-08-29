@@ -60,7 +60,9 @@
     "format:check": "prettier --check .",
     "size": "size-limit",
     "example:check": "node scripts/check-example.mjs",
-    "release": "npm run build && changeset publish"
+    "release": "npm run build && changeset publish",
+    "pretest": "npm run build",
+    "example:generate": "node dist/bin.js examples/http-service/schema.mjs > examples/http-service/.env.example"
   },
   "peerDependencies": {
     "zod": "^4.0.0"
